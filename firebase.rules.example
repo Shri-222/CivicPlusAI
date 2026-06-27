@@ -1,0 +1,56 @@
+// Firestore Security Rules
+// For production, make these rules more restrictive
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Allow anyone to read issues
+    match /issues/{issueId} {
+      allow read: if true;
+      allow create: if true;  // In production, require auth
+      allow update: if true;  // In production, require auth
+      allow delete: if false; // Prevent deletion
+    }
+
+    // Allow anyone to read verifications
+    match /verifications/{verificationId} {
+      allow read: if true;
+      allow create: if true;  // In production, require auth
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+
+// Firebase Storage Security Rules
+
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // Allow read/write for issues folder
+    match /issues/{allPaths=**} {
+      allow read: if true;
+      allow write: if true;  // In production, require auth
+    }
+
+    // Allow read/write for resolutions folder
+    match /resolutions/{allPaths=**} {
+      allow read: if true;
+      allow write: if true;  // In production, require auth
+    }
+
+    // Default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

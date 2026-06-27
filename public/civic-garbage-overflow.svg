@@ -1,0 +1,11 @@
+<svg width="640" height="420" viewBox="0 0 640 420" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="640" height="420" fill="#111827"/>
+  <rect y="290" width="640" height="130" fill="#1F2937"/>
+  <path d="M226 172H414L394 342H246L226 172Z" fill="#475569" stroke="#94A3B8" stroke-width="10"/>
+  <path d="M210 160H430" stroke="#94A3B8" stroke-width="16" stroke-linecap="round"/>
+  <circle cx="244" cy="142" r="22" fill="#22C55E"/>
+  <circle cx="306" cy="132" r="24" fill="#F59E0B"/>
+  <circle cx="376" cy="142" r="22" fill="#EF4444"/>
+  <path d="M156 332C214 300 278 304 324 332C370 360 454 356 514 330" stroke="#22C55E" stroke-width="16" stroke-linecap="round"/>
+  <text x="320" y="80" text-anchor="middle" font-family="Arial, sans-serif" font-size="34" font-weight="700" fill="#E2E8F0">Garbage Overflow</text>
+</svg>

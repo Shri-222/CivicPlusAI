@@ -1,0 +1,9 @@
+<svg width="640" height="420" viewBox="0 0 640 420" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="640" height="420" fill="#0F172A"/>
+  <rect x="0" y="275" width="640" height="145" fill="#1E293B"/>
+  <path d="M122 208H438" stroke="#64748B" stroke-width="28" stroke-linecap="round"/>
+  <path d="M438 208C514 208 514 292 438 292H346" stroke="#64748B" stroke-width="28" stroke-linecap="round"/>
+  <path d="M268 208C284 242 292 266 292 282C292 310 270 332 242 332C214 332 192 310 192 282C192 266 202 240 220 208H268Z" fill="#38BDF8"/>
+  <ellipse cx="326" cy="342" rx="150" ry="24" fill="#0284C7" fill-opacity="0.5"/>
+  <text x="320" y="78" text-anchor="middle" font-family="Arial, sans-serif" font-size="34" font-weight="700" fill="#E2E8F0">Water Leakage</text>
+</svg>
