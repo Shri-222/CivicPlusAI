@@ -1,240 +1,313 @@
 # CivicPulse AI
 
-**Your AI Municipal Officer** — Report civic issues. AI analyzes. Community improves. Together.
+AI-powered civic issue reporting, complaint generation, community mapping, and repair verification platform.
 
-CivicPulse AI is a production-quality Next.js 15 web application that empowers citizens to report and track civic infrastructure issues in their communities using AI-powered analysis and verification.
+![Next.js](https://img.shields.io/badge/Next.js-16-black)
+![Gemini API](https://img.shields.io/badge/Gemini-API-blue)
+![Firebase Firestore](https://img.shields.io/badge/Firebase-Firestore-orange)
+![Leaflet](https://img.shields.io/badge/Maps-Leaflet%20%2F%20OpenStreetMap-green)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind-CSS-38bdf8)
 
-## 🎯 Core Features
+CivicPulse AI is a working hackathon MVP for **Vibe2Ship** under the **Community Hero / Hyperlocal Problem Solver** problem statement. It helps citizens turn civic issue evidence into structured reports, community visibility, and repair verification.
 
-- **Smart Issue Detection**: Upload photos of civic issues (potholes, broken infrastructure, etc.)
-- **AI-Powered Analysis**: Gemini 2.5 analyzes images to extract category, severity, department, and urgency
-- **Automatic Witness Reports**: Generate official PDF complaints with AI-verified data
-- **Community Map**: Track active issues and resolutions across your city
-- **Health Score Dashboard**: Real-time infrastructure health metrics (84/100 and trending)
-- **Resolution Verification**: Upload after-photos for AI-verified before/after comparison
+**Live Demo:** `PASTE_DEPLOYED_LINK_HERE`  
+**Demo Video:** Add hosted video link here  
+**GitHub Repo:** `PASTE_GITHUB_REPO_LINK_HERE`
 
-## 🏗️ Architecture
+## Problem
 
-### Tech Stack
-- **Frontend**: Next.js 16 App Router, React 19, TypeScript
-- **Styling**: Tailwind CSS v4 with custom dark theme (purple/blue accents)
-- **Animation**: Framer Motion for smooth transitions
-- **PDF Generation**: jsPDF for official reports
-- **UI Components**: Custom reusable components + shadcn/ui
-- **Icons**: Lucide React
+Citizens face difficulty reporting local civic issues like potholes, garbage overflow, water leakage, broken streetlights, and road damage. Reports are often unstructured, lack proper evidence, miss exact location context, and are difficult for authorities or communities to prioritize and verify.
 
-### Project Structure
+## Solution
+
+CivicPulse AI turns a citizen's photo and location into a structured civic complaint using Gemini AI. It identifies the issue, analyzes severity, suggests the responsible department, generates an official complaint report, maps community issues, calculates civic health, and verifies repairs using before/after image comparison.
+
+## Key Features
+
+### 1. AI Civic Issue Analysis
+
+- Image-based issue detection using Gemini
+- Category, severity, urgency, and department routing
+- AI witness report with observed facts
+- Risk summary and suggested action
+
+### 2. Map-Based Location Selection
+
+- Users can select the exact issue location on a map
+- Avoids incorrect current GPS for old photos
+- Uses Leaflet with OpenStreetMap tiles
+
+### 3. Official Complaint Report
+
+- Structured complaint generated from saved issue analysis
+- English PDF download using jsPDF
+- Marathi preview support
+- Marathi PDF download remains disabled until Devanagari font embedding is added
+
+### 4. Community Map
+
+- Firestore issues displayed on an interactive map
+- Severity and status-based markers
+- Issue cards with location, impact, status, and community context
+
+### 5. Health Score Dashboard
+
+- Civic health calculated from reported issues
+- Category-wise insights for roads, streetlights, water, and waste
+- Resolved/open issue metrics
+- Simple formula explanation for judges and users
+
+### 6. Resolution Verification
+
+- Original issue image and location context
+- After-repair photo upload
+- Gemini before/after comparison
+- Same-location and same-issue checks
+- Resolved, not resolved, or needs review decision
+
+### 7. Duplicate Issue Detection
+
+- Detects nearby similar unresolved issues with rule-based distance checks
+- Lets users support existing reports instead of creating duplicates
+- Saves Gemini quota by avoiding unnecessary AI analysis
+
+### 8. Community Verification
+
+- Citizens can confirm an issue
+- Citizens can mark an issue as still unresolved
+- Citizens can mark an issue as possibly fixed
+- Community validation improves prioritization without requiring authentication in the MVP
+
+### 9. Public Share Link
+
+- Individual issue share page and copy-link action
+- Useful for citizens, local groups, civic volunteers, and authorities
+
+### 10. Safe Demo / Fallback Handling
+
+- Live, mock, and fallback behavior for demos
+- Helps avoid Gemini quota issues
+- Keeps the core flow usable even when API credentials or network access are unavailable
+
+## Screenshots
+
+### 1. Home / Report Issue
+
+![Home / Report Issue](public/demo/screenshots/01-home-report.png)
+
+### 2. AI Analysis
+
+![AI Analysis](public/demo/screenshots/02-ai-analysis.png)
+
+### 3. Complaint Report
+
+![Complaint Report](public/demo/screenshots/03-complaint-report.png)
+
+### 4. Community Map
+
+![Community Map](public/demo/screenshots/04-community-map.png)
+
+### 5. Health Score
+
+![Health Score](public/demo/screenshots/05-health-score.png)
+
+### 6. Resolution Verification
+
+![Resolution Verification](public/demo/screenshots/06-resolution-verification.png)
+
+## Demo Video
+
+Demo video link will be added before final submission.
+
+Local demo video asset: `public/demo/video/civicpulse-ai-demo.mp4`
+
+Note: the local video file is large, so the README should use a hosted video link for GitHub submission.
+
+## Tech Stack
+
+| Area | Technology |
+| --- | --- |
+| Frontend | Next.js, React, TypeScript |
+| Styling | Tailwind CSS |
+| AI | Google Gemini API |
+| Database | Firebase Firestore |
+| Maps | Leaflet, OpenStreetMap |
+| PDF | jsPDF |
+| Deployment | Google Cloud Run recommended for final full-stack deployment |
+| Package Manager | pnpm |
+
+## System Architecture
+
+CivicPulse AI keeps the hackathon flow simple: a citizen submits evidence and location, Gemini analyzes only when needed, Firestore stores structured reports, and the UI reuses saved issue data for the complaint, map, health score, sharing, and verification screens.
+
+```text
+Citizen Report
+   |
+   v
+Image + Description + Location
+   |
+   v
+Gemini AI Analysis
+   |
+   v
+Structured Civic Issue
+   |
+   v
+Firestore
+   |
+   v
+Community Map + Health Score + Complaint Report
+   |
+   v
+Repair Verification
 ```
-app/
-├── page.tsx                 # Home/Report page
-├── analysis/page.tsx        # AI Analysis screen
-├── complaint/page.tsx       # PDF Preview & Download
-├── map/page.tsx            # Community Map
-├── health/page.tsx         # Health Score Dashboard
-├── verify/page.tsx         # Resolution Verification
-└── layout.tsx              # Root layout with dark theme
 
-components/
-├── app-shell.tsx           # Main layout wrapper
-├── sidebar-nav.tsx         # Collapsible sidebar navigation
-├── glass-card.tsx          # Glassmorphic card component
-├── badges.tsx              # Severity, Status, Gemini badges
-├── confidence-ring.tsx     # Circular progress indicator
-├── upload-box.tsx          # Drag-drop image upload
-└── states.tsx              # Loading, Empty, Error states
+## AI Workflow
 
-lib/services/
-├── ai-service.ts           # Gemini AI integration (ready for connection)
-└── firebase-service.ts     # Firebase integration (ready for connection)
-```
+Gemini is used for:
 
-## 🚀 Getting Started
+- Issue image analysis
+- AI witness summary
+- Severity and urgency classification
+- Department suggestion
+- Repair verification using before/after images
 
-### Prerequisites
-- Node.js 18+ 
-- pnpm (or npm/yarn)
+Quota-safe design:
 
-### Installation
+- Gemini is not called automatically on every page
+- Duplicate detection is rule-based using Firestore issue data and distance checks
+- Complaint previews can use saved analysis and local report data
+- Community map and health score use Firestore data
+- Public share pages use existing issue data
+
+## Data Model Overview
+
+Main Firestore issue fields include:
+
+- `id`
+- `category`
+- `description`
+- `imageDataUrl`
+- `location.address`
+- `location.lat`
+- `location.lng`
+- `severity`
+- `department`
+- `status`
+- `riskSummary`
+- `witnessReport`
+- `suggestedActions`
+- `confirmations`
+- `stillUnresolvedVotes`
+- `fixedVotes`
+- `verification`
+- `createdAt`
+- `updatedAt`
+
+The MVP stores compressed image data URLs in Firestore for the free demo flow. Firebase Storage helper files may exist, but Firebase Storage is not required for the current MVP.
+
+## Local Setup
+
+### 1. Clone the repository
+
 ```bash
-# Install dependencies
-pnpm install
-
-# Start development server
-pnpm dev
-
-# Open http://localhost:3000
+git clone PASTE_GITHUB_REPO_LINK_HERE
+cd CivicPulseAI
 ```
 
-### Environment Variables
-Create `.env.local` for future integrations:
+### 2. Install dependencies
+
+```bash
+pnpm install
+```
+
+### 3. Create `.env.local`
+
+```bash
+cp .env.local.example .env.local
+```
+
+### 4. Add Gemini and Firebase configuration
+
+Fill in the variables in `.env.local`. Gemini is server-side only; do not expose `GEMINI_API_KEY` to the browser.
+
+### 5. Run the development server
+
+```bash
+pnpm dev
+```
+
+Open `http://localhost:3000`.
+
+The current dev script uses `next dev --webpack`, which avoids Turbopack issues seen on some Windows setups.
+
+## Environment Variables
 
 ```env
-# Gemini AI
-GEMINI_API_KEY=your_gemini_api_key
+NEXT_PUBLIC_FIREBASE_API_KEY=
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
+NEXT_PUBLIC_FIREBASE_APP_ID=
 
-# Firebase
-NEXT_PUBLIC_FIREBASE_API_KEY=your_firebase_api_key
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
-NEXT_PUBLIC_FIREBASE_PROJECT_ID=your_project_id
-# Optional/future only. Storage is not required for the free MVP.
-NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=your_bucket.appspot.com
-NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
-NEXT_PUBLIC_FIREBASE_APP_ID=your_app_id
+GEMINI_API_KEY=
+GEMINI_TEXT_MODEL=gemini-2.5-flash
+GEMINI_VISION_MODEL=gemini-2.5-flash
 ```
 
-### Free MVP Image Handling
+`NEXT_PUBLIC_FIREBASE_*` values are public Firebase client configuration. `GEMINI_API_KEY` must stay server-side.
 
-Firebase Storage is intentionally not used in the free MVP because new Firebase Storage buckets may require Blaze billing. Images are compressed in the browser and stored as data URLs in Firestore for demo purposes.
+## Deployment
 
-Gemini receives compressed inline image data from the Next.js API routes, and jsPDF uses the same compressed evidence image for complaint downloads.
+Hackathon submission needs a publicly accessible deployed app link. For the current Next.js full-stack app, **Google Cloud Run** is the recommended deployment target.
 
-## 📱 Screen Overview
+Build command:
 
-### 1. **Home / Report Issue** (`/`)
-- Hero section introducing CivicPulse AI
-- Drag-drop image upload interface
-- Quick feature overview cards
-- Image preview with next steps guidance
-
-### 2. **AI Analysis** (`/analysis`)
-- Real-time AI image analysis display
-- Issue details grid (severity, urgency, department, impact)
-- Confidence ring indicator (92%)
-- Witness report preview with AI badge
-- "Generate Complaint" button
-
-### 3. **Complaint PDF** (`/complaint`)
-- Professional PDF preview
-- Official complaint report data
-- Download as PDF button
-- View on Map link
-
-### 4. **Community Map** (`/map`)
-- Interactive map with issue markers (color-coded by severity)
-- Stats: Active Issues, Resolved, Community Reports, Impact Score
-- Search & filter by severity level
-- Issue list sidebar with quick details
-
-### 5. **Health Score Dashboard** (`/health`)
-- Overall city health score (84/100) with confidence ring
-- Infrastructure category metrics (Roads, Water, Streetlights, Waste)
-- 30-day trend chart with animated bars
-- Key insights and improvement recommendations
-
-### 6. **Resolution Verification** (`/verify`)
-- Before/after photo comparison grid
-- Upload interface for after-photos
-- AI verification with confidence & improvement scores
-- Green success card when verified
-- Issue history and verification status
-
-## 🔧 Integration Guide
-
-### Connecting Gemini AI
-
-The app is **ready for Gemini integration**. The service layer is pre-built with TODO comments:
-
-1. Install Gemini package:
 ```bash
-npm install @google/generative-ai
+pnpm build
 ```
 
-2. Update `lib/services/ai-service.ts`:
-```typescript
-import { GoogleGenerativeAI } from "@google/generative-ai";
+Start command:
 
-export async function analyzeIssue(imageData: string): Promise<IssueAnalysis> {
-  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-  const model = genAI.getGenerativeModel({ model: process.env.GEMINI_TEXT_MODEL });
-  
-  // Use model.generateContent() with your image
-  // Parse response into IssueAnalysis format
-}
-```
-
-### Connecting Firebase
-
-1. Create Firebase project at https://console.firebase.google.com
-2. Install Firebase:
 ```bash
-npm install firebase
+pnpm start
 ```
 
-3. Update `lib/services/firebase-service.ts` with:
-   - Firestore write/read operations
-   - Authentication
-   - Compressed image data URLs for before/after images
+Deployment notes:
 
-## 🎨 Design System
+- Configure all required environment variables in the deployment platform
+- Keep `GEMINI_API_KEY` server-side
+- Add the final deployed app URL before submission
+- Use `Live Demo: PASTE_DEPLOYED_LINK_HERE` until the deployed link is ready
 
-### Colors
-- **Primary**: Purple (`#7c3aed`) + Blue (`#3b82f6`)
-- **Background**: Dark slate (`#0f172a`)
-- **Cards**: Semi-transparent dark (`#1e293b`)
-- **Accents**: Green (resolved), Orange (warning), Red (critical)
+## Why CivicPulse AI Fits Vibe2Ship
 
-### Components
-- **GlassCard**: Frosted glass effect with backdrop blur
-- **ConfidenceRing**: SVG circular progress indicator
-- **SeverityBadge**: Color-coded priority badges
-- **GeminiBadge**: AI-powered badge indicator
-- **UploadBox**: Drag-drop image upload
+CivicPulse AI fits the Vibe2Ship Community Hero / Hyperlocal Problem Solver theme because it solves a real local civic reporting problem with a practical AI workflow. It improves citizen reporting, supports community validation, provides location-aware mapping, and verifies whether repairs actually happened instead of stopping at complaint generation.
 
-### Typography
-- Headings: Geist Sans (bold)
-- Body: Geist Sans (regular)
-- Code: Geist Mono
+It uses Google Gemini for image understanding and repair verification, Firebase Firestore for shared civic data, and OpenStreetMap for accessible map-based reporting without paid map APIs.
 
-## 📊 Mock Data
+## Limitations
 
-All screens use realistic mock data:
-- 5 active civic issues across Kolhapur
-- 2 verified resolutions
-- 84/100 city health score
-- 156 community reports
+- Marathi PDF download is disabled because reliable Devanagari PDF output needs embedded font support
+- No authentication in the MVP
+- No official municipal authority integration yet
+- Community verification is anonymous for demo simplicity
+- Repair verification depends on image quality and user-provided evidence
+- Gemini quota limits are handled with safe demo, mock, cached, and fallback behavior
 
-Data flows through `sessionStorage` between pages for the demo flow.
+## Future Improvements
 
-## 🔐 Production Checklist
+- Municipal authority dashboard
+- Role-based authentication
+- Official complaint submission integration
+- WhatsApp reporting
+- Notification system
+- Multilingual PDF support
+- Stronger fraud detection with EXIF/GPS validation
+- Analytics for local authorities
 
-- [ ] Connect Gemini API for image analysis
-- [ ] Connect Firebase Firestore for issue storage
-- [ ] Implement user authentication
-- [ ] Add geospatial queries for location-based issues
-- [ ] Deploy to Vercel
-- [ ] Set up real-time updates with Firestore listeners
-- [x] Add image compression before analysis
-- [ ] Implement rate limiting
-- [ ] Add error handling and retry logic
-- [ ] Monitor AI API costs
+## Current Status
 
-## 📈 Performance
-
-- Light animations with Framer Motion
-- Client-side image compression ready
-- Next.js Image optimization prepared
-- Responsive design (mobile-first)
-- Dark mode optimized for reduced eye strain
-
-## Gemini Network Debugging
-
-1. Browser test: open https://generativelanguage.googleapis.com
-2. Node fetch test:
-```bash
-node -e "fetch('https://generativelanguage.googleapis.com').then(r=>console.log('OK', r.status)).catch(e=>console.error('FAILED', e))"
-```
-3. App diagnostics: open http://localhost:3000/api/ai/diagnostics
-4. If SDK fails but REST works, the app automatically uses REST fallback.
-5. If both SDK and REST fail, network/proxy/firewall is blocking Gemini from the server runtime.
-
-## 📝 License
-
-MIT
-
-## 🤝 Contributing
-
-This is a hackathon-winning product demo. Core architecture is production-ready with clean separation of concerns and ready for real backend integration.
-
----
-
-**Built with v0 by Vercel** | Better Communities. Smarter Solutions. Stronger Together. 💜
+CivicPulse AI is a working hackathon MVP/prototype. It demonstrates the full citizen journey: report an issue, analyze it with AI, generate a complaint, view it on a community map, measure civic health, share the report, and verify repair outcomes.

@@ -8,6 +8,7 @@ import { GlassCard } from '@/components/glass-card'
 import { SeverityBadge, StatusBadge } from '@/components/badges'
 import { ConfidenceRing } from '@/components/confidence-ring'
 import { ErrorState, LoadingState } from '@/components/states'
+import { ShareReportButton } from '@/components/share-report-button'
 import { ArrowLeft, CheckCircle2 } from 'lucide-react'
 import { isFirebaseConfigured } from '@/lib/firebase/client'
 import {
@@ -22,6 +23,20 @@ import { getStoredModePreference, markFallbackMode } from '@/lib/runtime/mode'
 
 function getFallbackIssue(issueId: string) {
   return getLocalIssueById(issueId) || getMockIssues().find((issue) => issue.id === issueId) || null
+}
+
+function getDecisionSummary(issue: CivicIssue) {
+  const severityLabel =
+    issue.severity === 'critical'
+      ? 'Critical'
+      : issue.severity === 'high'
+        ? 'High-priority'
+        : issue.severity === 'medium'
+          ? 'Medium-priority'
+          : 'Low-priority'
+  const categoryLabel = categoryLabels[issue.category].toLowerCase()
+
+  return `${severityLabel} ${categoryLabel} issue. Recommended department: ${issue.department}. Suggested response: ${issue.urgency}. ${issue.riskSummary}`
 }
 
 function AnalysisPageContent() {
@@ -188,6 +203,15 @@ function AnalysisPageContent() {
             </div>
 
             <GlassCard className="p-8 bg-gradient-to-br from-violet-500/10 to-cyan-500/10 border border-cyan-500/30">
+              <div className="mb-6 rounded-lg border border-cyan-500/20 bg-slate-950/30 p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-cyan-300">
+                  AI Decision Summary
+                </p>
+                <p className="mt-2 text-sm leading-relaxed text-slate-200">
+                  {getDecisionSummary(issue)}
+                </p>
+              </div>
+
               <h2 className="text-2xl font-bold text-white mb-6">AI Analysis Results</h2>
 
               <div className="grid grid-cols-2 gap-6">
@@ -259,6 +283,11 @@ function AnalysisPageContent() {
               <CheckCircle2 className="h-5 w-5" />
               Generate Complaint
             </button>
+
+            <ShareReportButton
+              issueId={issue.id}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-700 px-6 py-3 font-medium text-slate-300 transition-all hover:bg-slate-800/50"
+            />
 
             <GlassCard className="p-6 space-y-3">
               <button

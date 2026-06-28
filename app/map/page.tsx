@@ -3,11 +3,13 @@
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import dynamic from 'next/dynamic'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { AppShell } from '@/components/app-shell'
 import { GlassCard } from '@/components/glass-card'
 import { SeverityBadge, StatusBadge } from '@/components/badges'
 import { ErrorState, LoadingState } from '@/components/states'
+import { CommunityActions } from '@/components/community-actions'
+import { ShareReportButton } from '@/components/share-report-button'
 import {
   AlertCircle,
   CheckCircle2,
@@ -21,6 +23,7 @@ import {
   CivicIssue,
   categoryLabels,
   getIssueImageSource,
+  getIssueSupportCount,
   getIssues,
   getLocalIssues,
   getMockIssues,
@@ -39,6 +42,7 @@ const isApproximateIssueLocation = (issue: CivicIssue) =>
   typeof issue.location.lng !== 'number'
 
 function MapPageContent() {
+  const router = useRouter()
   const searchParams = useSearchParams()
   const issueId = searchParams.get('issueId')
   const [issues, setIssues] = useState<CivicIssue[]>([])
@@ -140,7 +144,10 @@ function MapPageContent() {
   const stats = useMemo(() => {
     const active = issues.filter((issue) => issue.status !== 'resolved').length
     const resolved = issues.filter((issue) => issue.status === 'resolved').length
-    const reports = issues.reduce((sum, issue) => sum + Math.max(1, issue.upvotes), 0)
+    const reports = issues.reduce(
+      (sum, issue) => sum + Math.max(1, getIssueSupportCount(issue)),
+      0
+    )
     const impact = issues.reduce((sum, issue) => {
       const match = issue.estimatedImpact.match(/\d+/)
       return sum + (match ? Number(match[0]) : 0)
@@ -148,6 +155,15 @@ function MapPageContent() {
 
     return { active, resolved, reports, impact }
   }, [issues])
+
+  const updateIssueInState = (updatedIssue: CivicIssue) => {
+    setIssues((current) =>
+      current.map((issue) => (issue.id === updatedIssue.id ? updatedIssue : issue))
+    )
+    setSelectedIssue((current) =>
+      current?.id === updatedIssue.id ? updatedIssue : current
+    )
+  }
 
   const container = {
     hidden: { opacity: 0 },
@@ -320,9 +336,19 @@ function MapPageContent() {
                       <div className="flex items-center justify-between pt-2 border-t border-slate-700">
                         <StatusBadge status={issue.status} />
                         <span className="text-xs text-slate-400">
-                          {Math.max(1, issue.upvotes)} reports
+                          {Math.max(1, getIssueSupportCount(issue))} reports
                         </span>
                       </div>
+                      <CommunityActions
+                        issue={issue}
+                        onIssueUpdated={updateIssueInState}
+                        compact
+                      />
+                      <ShareReportButton
+                        issueId={issue.id}
+                        stopPropagation
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-300 transition-all hover:bg-slate-800/60"
+                      />
                     </div>
                   </div>
                 </GlassCard>
@@ -373,6 +399,48 @@ function MapPageContent() {
                         {selectedIssue.estimatedImpact}
                       </p>
                     </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 border-t border-slate-700 pt-4 text-sm md:grid-cols-3">
+                    <div>
+                      <p className="text-xs text-slate-400">Confirmations</p>
+                      <p className="font-semibold text-white">
+                        {getIssueSupportCount(selectedIssue)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-400">Still unresolved</p>
+                      <p className="font-semibold text-white">
+                        {selectedIssue.stillUnresolvedVotes}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-400">Possibly fixed</p>
+                      <p className="font-semibold text-white">
+                        {selectedIssue.fixedVotes}
+                      </p>
+                    </div>
+                  </div>
+
+                  <CommunityActions
+                    issue={selectedIssue}
+                    onIssueUpdated={updateIssueInState}
+                  />
+
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    <ShareReportButton
+                      issueId={selectedIssue.id}
+                      className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-700 px-4 py-3 text-sm font-semibold text-slate-300 transition-all hover:bg-slate-800/60"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        router.push(`/issue/${encodeURIComponent(selectedIssue.id)}`)
+                      }
+                      className="rounded-lg bg-gradient-to-r from-violet-600 to-cyan-600 px-4 py-3 text-sm font-semibold text-white transition-all hover:shadow-lg hover:shadow-violet-500/20"
+                    >
+                      Open public report
+                    </button>
                   </div>
                 </div>
               </div>
