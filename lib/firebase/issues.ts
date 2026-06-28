@@ -6,6 +6,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  increment,
   orderBy,
   query,
   updateDoc,
@@ -31,6 +32,11 @@ export type IssueStatus =
   | 'resolved'
   | 'needs_review'
   | 'rejected'
+
+export type CommunityAction =
+  | 'confirmations'
+  | 'stillUnresolvedVotes'
+  | 'fixedVotes'
 
 export interface IssueLocation {
   lat: number | null
@@ -82,6 +88,9 @@ export interface CivicIssue {
   afterImageMimeType?: string
   afterImageSizeBytes?: number
   upvotes: number
+  confirmations: number
+  stillUnresolvedVotes: number
+  fixedVotes: number
   verifications: number
   createdAt: string
   updatedAt: string
@@ -92,7 +101,21 @@ export interface CivicIssue {
   verification?: IssueVerification
 }
 
-export type CivicIssueInput = Omit<CivicIssue, 'id' | 'createdAt' | 'updatedAt'>
+export type CivicIssueInput = Omit<
+  CivicIssue,
+  | 'id'
+  | 'createdAt'
+  | 'updatedAt'
+  | 'confirmations'
+  | 'stillUnresolvedVotes'
+  | 'fixedVotes'
+> &
+  Partial<
+    Pick<
+      CivicIssue,
+      'confirmations' | 'stillUnresolvedVotes' | 'fixedVotes'
+    >
+  >
 
 const LOCAL_ISSUES_KEY = 'civicpulse.local.issues'
 
@@ -224,6 +247,9 @@ function normalizeIssue(id: string, data: Partial<CivicIssue>): CivicIssue {
     afterImageSizeBytes:
       data.afterImageSizeBytes || verification?.afterImageSizeBytes,
     upvotes: Number(data.upvotes || 0),
+    confirmations: Number(data.confirmations || 0),
+    stillUnresolvedVotes: Number(data.stillUnresolvedVotes || 0),
+    fixedVotes: Number(data.fixedVotes || 0),
     verifications: Number(data.verifications || 0),
     createdAt,
     updatedAt: typeof data.updatedAt === 'string' ? data.updatedAt : createdAt,
@@ -256,6 +282,32 @@ export function getIssueAfterImageSource(issue: CivicIssue) {
     issue.verification?.afterImageUrl ||
     civicPlaceholders.repaired
   )
+}
+
+export function getIssueSupportCount(issue: CivicIssue) {
+  return Math.max(issue.confirmations || 0, issue.upvotes || 0)
+}
+
+export function applyCommunityActionToIssue(
+  issue: CivicIssue,
+  action: CommunityAction
+): CivicIssue {
+  const supportCount = getIssueSupportCount(issue)
+
+  if (action === 'confirmations') {
+    return normalizeIssue(issue.id, {
+      ...issue,
+      confirmations: supportCount + 1,
+      upvotes: Math.max(issue.upvotes || 0, supportCount) + 1,
+      updatedAt: nowIso(),
+    })
+  }
+
+  return normalizeIssue(issue.id, {
+    ...issue,
+    [action]: Number(issue[action] || 0) + 1,
+    updatedAt: nowIso(),
+  })
 }
 
 export async function createIssue(issue: CivicIssueInput): Promise<string> {
@@ -331,6 +383,32 @@ export async function updateIssueStatus(
     updates.resolvedAt = nowIso()
   }
   return updateIssue(issueId, updates)
+}
+
+export async function incrementIssueCommunityCounter(
+  issueId: string,
+  action: CommunityAction
+): Promise<void> {
+  try {
+    const firestore = requireDb()
+    const docRef = doc(firestore, 'issues', issueId)
+    const updates =
+      action === 'confirmations'
+        ? {
+            confirmations: increment(1),
+            upvotes: increment(1),
+            updatedAt: nowIso(),
+          }
+        : {
+            [action]: increment(1),
+            updatedAt: nowIso(),
+          }
+
+    await updateDoc(docRef, updates)
+  } catch (error) {
+    console.error('[CivicPulse] Error updating community counter:', error)
+    throw error
+  }
 }
 
 export async function addVerification(
@@ -726,24 +804,30 @@ export function getHealthScoreFromIssues(issues: CivicIssue[]) {
 
   const scoreForCategory = (categories: IssueCategory[]) => {
     const categoryIssues = issues.filter((issue) => categories.includes(issue.category))
-    if (categoryIssues.length === 0) return 85
+    if (categoryIssues.length === 0) return 100
 
     const openPenalty = categoryIssues.reduce((sum, issue) => {
       if (issue.status === 'resolved') return sum
       const weight = {
-        low: 4,
-        medium: 8,
-        high: 14,
-        critical: 22,
+        low: 0,
+        medium: 5,
+        high: 10,
+        critical: 15,
       }[issue.severity]
       return sum + weight
     }, 0)
 
     const resolvedBonus = categoryIssues.filter(
       (issue) => issue.status === 'resolved'
-    ).length * 4
+    ).length * 3
+    const verifiedResolutionBonus = categoryIssues.filter(
+      (issue) => issue.status === 'resolved' && issue.verifications > 0
+    ).length * 2
 
-    return Math.max(0, Math.min(100, 88 + resolvedBonus - openPenalty))
+    return Math.max(
+      0,
+      Math.min(100, 100 + resolvedBonus + verifiedResolutionBonus - openPenalty)
+    )
   }
 
   const roadsScore = scoreForCategory(['pothole', 'traffic', 'infrastructure'])

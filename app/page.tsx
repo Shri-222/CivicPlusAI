@@ -8,6 +8,7 @@ import { AppShell } from '@/components/app-shell'
 import { GlassCard } from '@/components/glass-card'
 import { UploadBox } from '@/components/upload-box'
 import { ErrorState } from '@/components/states'
+import { StatusBadge } from '@/components/badges'
 import {
   AlertCircle,
   CheckCircle2,
@@ -18,18 +19,27 @@ import {
 } from 'lucide-react'
 import { isFirebaseConfigured } from '@/lib/firebase/client'
 import {
+  CivicIssue,
   CivicIssueInput,
   IssueCategory,
   IssueLocation,
+  applyCommunityActionToIssue,
   categoryLabels,
   createIssue,
   createLocalIssue,
   getCategoryFromLabel,
   getDepartmentForCategory,
+  getIssueSupportCount,
   getIssueTitle,
+  getIssues,
+  getLocalIssues,
+  getMockIssues,
+  incrementIssueCommunityCounter,
+  saveLocalIssue,
   updateIssue,
   updateLocalIssue,
 } from '@/lib/firebase/issues'
+import { calculateDistanceMeters } from '@/lib/geo/distance'
 import {
   RuntimeStatus,
   clearFallbackMode,
@@ -64,6 +74,87 @@ const categoryOptions = [
   'Infrastructure',
   'Traffic',
 ]
+
+interface DuplicateCandidate {
+  issue: CivicIssue
+  distanceMeters: number
+  kind: 'duplicate' | 'possible'
+}
+
+const relatedCategories: Record<IssueCategory, IssueCategory[]> = {
+  pothole: ['traffic', 'infrastructure'],
+  streetlight: ['infrastructure'],
+  water: ['infrastructure'],
+  waste: ['other'],
+  infrastructure: ['pothole', 'streetlight', 'water', 'traffic', 'other'],
+  traffic: ['pothole', 'infrastructure'],
+  other: ['waste', 'infrastructure'],
+}
+
+function isUnresolvedIssue(issue: CivicIssue) {
+  return issue.status !== 'resolved' && issue.status !== 'rejected'
+}
+
+function categoriesAreRelated(
+  firstCategory: IssueCategory,
+  secondCategory: IssueCategory
+) {
+  return (
+    firstCategory === secondCategory ||
+    relatedCategories[firstCategory].includes(secondCategory)
+  )
+}
+
+function findDuplicateCandidate(
+  issues: CivicIssue[],
+  selectedCategory: IssueCategory,
+  selectedLocation: IssueLocation
+): DuplicateCandidate | null {
+  if (
+    typeof selectedLocation.lat !== 'number' ||
+    typeof selectedLocation.lng !== 'number'
+  ) {
+    return null
+  }
+
+  const candidates = issues
+    .filter((issue) => {
+      return (
+        isUnresolvedIssue(issue) &&
+        typeof issue.location.lat === 'number' &&
+        typeof issue.location.lng === 'number'
+      )
+    })
+    .map((issue) => {
+      const distanceMeters = calculateDistanceMeters(
+        selectedLocation.lat as number,
+        selectedLocation.lng as number,
+        issue.location.lat as number,
+        issue.location.lng as number
+      )
+      const sameCategory = issue.category === selectedCategory
+      const relatedCategory = categoriesAreRelated(selectedCategory, issue.category)
+
+      if (sameCategory && distanceMeters < 150) {
+        return { issue, distanceMeters, kind: 'duplicate' as const }
+      }
+
+      if (relatedCategory && distanceMeters < 300) {
+        return { issue, distanceMeters, kind: 'possible' as const }
+      }
+
+      return null
+    })
+    .filter((candidate): candidate is DuplicateCandidate => Boolean(candidate))
+    .sort((first, second) => {
+      if (first.kind !== second.kind) {
+        return first.kind === 'duplicate' ? -1 : 1
+      }
+      return first.distanceMeters - second.distanceMeters
+    })
+
+  return candidates[0] || null
+}
 
 const analysisSteps = [
   'Compressing evidence image',
@@ -155,8 +246,16 @@ export default function Home() {
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const [usingCachedAnalysis, setUsingCachedAnalysis] = useState(false)
   const [showMapPicker, setShowMapPicker] = useState(false)
+  const [checkingDuplicates, setCheckingDuplicates] = useState(false)
+  const [duplicateCandidate, setDuplicateCandidate] =
+    useState<DuplicateCandidate | null>(null)
+  const [supportingDuplicate, setSupportingDuplicate] = useState(false)
 
   const selectedCategoryLabel = categoryLabels[category]
+
+  const clearDuplicateWarning = () => {
+    setDuplicateCandidate(null)
+  }
 
   const requestCurrentLocation = () => {
     setError('')
@@ -175,6 +274,7 @@ export default function Home() {
         setLocation({ lat, lng, address, source: 'browser' })
         setManualAddress(address)
         setLocationMessage('Current location captured. You can change it if needed.')
+        clearDuplicateWarning()
       },
       (geoError) => {
         const denied =
@@ -211,6 +311,7 @@ export default function Home() {
         preview: compressed.dataUrl,
         compressed,
       })
+      clearDuplicateWarning()
       requestCurrentLocation()
     } catch (compressError) {
       const message =
@@ -261,9 +362,35 @@ export default function Home() {
       imageSizeBytes: image.sizeBytes,
       analysisCacheKey,
       upvotes: 0,
+      confirmations: 0,
+      stillUnresolvedVotes: 0,
+      fixedVotes: 0,
       verifications: 0,
       mode,
     } satisfies CivicIssueInput
+  }
+
+  const loadIssuesForDuplicateCheck = async () => {
+    const modePreference = getStoredModePreference()
+
+    if (modePreference === 'mock' || modePreference === 'safe-demo') {
+      return [...getLocalIssues(), ...getMockIssues()]
+    }
+
+    if (isFirebaseConfigured) {
+      try {
+        return await getIssues()
+      } catch {
+        return [...getLocalIssues(), ...getMockIssues()]
+      }
+    }
+
+    return [...getLocalIssues(), ...getMockIssues()]
+  }
+
+  const checkForDuplicateReport = async () => {
+    const issues = await loadIssuesForDuplicateCheck()
+    return findDuplicateCandidate(issues, category, location)
   }
 
   const applyAnalysis = async (
@@ -306,7 +433,7 @@ export default function Home() {
     }
   }
 
-  const handleAnalyze = async () => {
+  const handleAnalyze = async (options?: { skipDuplicateCheck?: boolean }) => {
     if (!uploadedImage) {
       setError('Upload an issue image before analysis.')
       return
@@ -318,6 +445,24 @@ export default function Home() {
       return
     }
 
+    if (!options?.skipDuplicateCheck) {
+      setCheckingDuplicates(true)
+      setError('')
+
+      try {
+        const duplicate = await checkForDuplicateReport()
+        if (duplicate) {
+          setDuplicateCandidate(duplicate)
+          return
+        }
+      } catch {
+        setDuplicateCandidate(null)
+      } finally {
+        setCheckingDuplicates(false)
+      }
+    }
+
+    clearDuplicateWarning()
     setIsSubmitting(true)
     setProgressIndex(0)
     setAnalysisStartedAt(Date.now())
@@ -553,6 +698,42 @@ export default function Home() {
     }
   }
 
+  const handleSupportExistingReport = async () => {
+    if (!duplicateCandidate) return
+
+    setSupportingDuplicate(true)
+    setError('')
+
+    const existingIssue = duplicateCandidate.issue
+    const updatedIssue = applyCommunityActionToIssue(existingIssue, 'confirmations')
+
+    try {
+      const canWriteFirebase =
+        isFirebaseConfigured &&
+        !existingIssue.id.startsWith('local-') &&
+        !existingIssue.id.startsWith('mock-')
+
+      if (canWriteFirebase) {
+        await incrementIssueCommunityCounter(existingIssue.id, 'confirmations')
+      } else {
+        saveLocalIssue(updatedIssue)
+      }
+    } catch (supportError) {
+      const message =
+        supportError instanceof Error
+          ? supportError.message
+          : 'Could not update support counter'
+      saveLocalIssue(updatedIssue)
+      markFallbackMode(message, {
+        service: 'firebase',
+        operation: 'support existing report',
+      })
+    } finally {
+      setSupportingDuplicate(false)
+      router.push(`/analysis?issueId=${encodeURIComponent(existingIssue.id)}`)
+    }
+  }
+
   const container = {
     hidden: { opacity: 0 },
     show: {
@@ -640,7 +821,10 @@ export default function Home() {
                   return (
                     <button
                       key={cat}
-                      onClick={() => setCategory(value)}
+                      onClick={() => {
+                        setCategory(value)
+                        clearDuplicateWarning()
+                      }}
                       className={`px-4 py-2 rounded-lg text-sm font-medium border transition-all ${
                         active
                           ? 'border-cyan-500/60 bg-cyan-500/15 text-cyan-200'
@@ -701,6 +885,7 @@ export default function Home() {
                 <input
                   value={manualAddress}
                   onChange={(event) => {
+                    clearDuplicateWarning()
                     setManualAddress(event.target.value)
                     setLocation((current) => ({
                       ...current,
@@ -724,6 +909,7 @@ export default function Home() {
                     lng={location.lng}
                     address={manualAddress || location.address}
                     onChange={(selected) => {
+                      clearDuplicateWarning()
                       setLocation(selected)
                       setManualAddress(selected.address)
                       setLocationMessage(
@@ -737,6 +923,86 @@ export default function Home() {
                 </div>
               )}
             </GlassCard>
+
+            {duplicateCandidate && (
+              <GlassCard className="p-6 border-amber-500/40 bg-amber-500/10">
+                <div className="space-y-5">
+                  <div className="flex items-start gap-3">
+                    <AlertCircle className="mt-1 h-5 w-5 flex-shrink-0 text-amber-300" />
+                    <div>
+                      <h3 className="font-semibold text-amber-100">
+                        Similar issue already reported nearby.
+                      </h3>
+                      <p className="text-sm text-amber-100/80">
+                        {duplicateCandidate.kind === 'duplicate'
+                          ? 'This looks like a duplicate report.'
+                          : 'This may be related to an existing report.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 rounded-lg border border-amber-500/20 bg-slate-950/30 p-4 text-sm md:grid-cols-2">
+                    <div>
+                      <p className="text-xs text-slate-400">Issue</p>
+                      <p className="font-semibold text-white">
+                        {duplicateCandidate.issue.title}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-400">Category</p>
+                      <p className="font-semibold text-white">
+                        {categoryLabels[duplicateCandidate.issue.category]}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-400">Distance</p>
+                      <p className="font-semibold text-white">
+                        {Math.round(duplicateCandidate.distanceMeters)} meters away
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-400">Status</p>
+                      <StatusBadge status={duplicateCandidate.issue.status} />
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-400">Community support</p>
+                      <p className="font-semibold text-white">
+                        {getIssueSupportCount(duplicateCandidate.issue)} confirmations
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-slate-400">Reported date</p>
+                      <p className="font-semibold text-white">
+                        {new Date(duplicateCandidate.issue.createdAt).toLocaleDateString()}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={handleSupportExistingReport}
+                      disabled={supportingDuplicate}
+                      className="rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-3 text-sm font-semibold text-slate-950 transition-all hover:shadow-lg hover:shadow-amber-500/20 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {supportingDuplicate
+                        ? 'Supporting existing report...'
+                        : 'Support existing report'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void handleAnalyze({ skipDuplicateCheck: true })
+                      }}
+                      disabled={isSubmitting}
+                      className="rounded-lg border border-slate-700 px-5 py-3 text-sm font-semibold text-slate-200 transition-all hover:bg-slate-800/60 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      Continue as new report
+                    </button>
+                  </div>
+                </div>
+              </GlassCard>
+            )}
 
             {uploadedImage && (
               <>
@@ -776,11 +1042,17 @@ export default function Home() {
                   </GlassCard>
                 )}
                 <button
-                  onClick={handleAnalyze}
-                  disabled={isSubmitting}
+                  onClick={() => {
+                    void handleAnalyze()
+                  }}
+                  disabled={isSubmitting || checkingDuplicates}
                   className="w-full px-6 py-4 rounded-lg bg-gradient-to-r from-violet-600 to-cyan-600 text-white font-semibold hover:shadow-lg hover:shadow-violet-500/30 transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  {isSubmitting ? 'Analyzing with Gemini AI...' : 'Analyze with Gemini AI'}
+                  {checkingDuplicates
+                    ? 'Checking nearby reports...'
+                    : isSubmitting
+                      ? 'Analyzing with Gemini AI...'
+                      : 'Analyze with Gemini AI'}
                 </button>
 
                 <button

@@ -285,6 +285,25 @@ export default function HealthPage() {
           })}
         </motion.div>
 
+        <motion.div variants={item} className="mb-12">
+          <GlassCard className="p-6 border-cyan-500/20 bg-cyan-500/10">
+            <h2 className="text-lg font-bold text-white">
+              Health Score Formula
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-300">
+              Health Score is calculated from open issues, severity, category impact, community verification, and resolved reports.
+            </p>
+            <div className="mt-4 grid grid-cols-1 gap-2 text-sm text-slate-300 md:grid-cols-2">
+              <p>Base score: 100</p>
+              <p>Critical unresolved issue: -15</p>
+              <p>High unresolved issue: -10</p>
+              <p>Medium unresolved issue: -5</p>
+              <p>Resolved issue: +3</p>
+              <p>Community verified resolution: +2</p>
+            </div>
+          </GlassCard>
+        </motion.div>
+
         <motion.div variants={item} className="space-y-4">
           <h2 className="text-xl font-bold text-white">Infrastructure Categories</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

@@ -68,7 +68,8 @@ function verificationCanResolve(verification: ResolutionVerification) {
   return (
     verification.resolved === true &&
     verification.sameLocationLikely === true &&
-    verification.sameIssueTypeLikely === true
+    verification.sameIssueTypeLikely === true &&
+    verification.confidence >= 70
   )
 }
 
@@ -530,6 +531,7 @@ function VerifyPageContent() {
     : civicPlaceholders.pothole
   const storedVerification = selectedIssue?.verification || null
   const activeVerification = verification || storedVerification
+  const showingCachedVerification = !verification && Boolean(storedVerification)
   const activeAfterImage =
     afterImageDataUrl ||
     uploadedAfter?.preview ||
@@ -827,21 +829,62 @@ function VerifyPageContent() {
                       <CheckCircle2 className="h-6 w-6 text-cyan-400 flex-shrink-0" />
                       <div>
                         <h3 className="font-semibold text-cyan-300 mb-1">
-                          Gemini Verification Result
+                          {showingCachedVerification
+                            ? 'Cached Gemini Verification Result'
+                            : 'Gemini Verification Result'}
                         </h3>
                         <p className="text-sm text-cyan-100">
-                          Repair status: {verificationStatusLabel(activeVerification)}
-                        </p>
-                        <p className="text-sm text-cyan-100">
-                          Same location likely:{' '}
-                          {activeVerification.sameLocationLikely === false ? 'No' : 'Yes'}
-                        </p>
-                        <p className="text-sm text-cyan-100">
-                          Same issue type likely:{' '}
-                          {activeVerification.sameIssueTypeLikely === false ? 'No' : 'Yes'}
+                          {showingCachedVerification
+                            ? 'Showing the saved verification. Upload a new after-photo and click Run New Verification to call Gemini again.'
+                            : 'New verification result saved for this issue.'}
                         </p>
                       </div>
                     </div>
+
+                    <div className="grid grid-cols-1 gap-3 rounded-lg border border-cyan-500/20 bg-slate-950/30 p-4 text-sm md:grid-cols-3">
+                      <div>
+                        <p className="text-xs text-slate-400">Same location likely</p>
+                        <p className="font-semibold text-white">
+                          {activeVerification.sameLocationLikely === false ? 'No' : 'Yes'}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-slate-400">Same issue type likely</p>
+                        <p className="font-semibold text-white">
+                          {activeVerification.sameIssueTypeLikely === false ? 'No' : 'Yes'}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-slate-400">Repair detected</p>
+                        <p className="font-semibold text-white">
+                          {activeVerification.resolved ? 'Yes' : 'No'}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-slate-400">Confidence</p>
+                        <p className="font-semibold text-white">
+                          {activeVerification.confidence}%
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-slate-400">Improvement score</p>
+                        <p className="font-semibold text-white">
+                          {activeVerification.improvementScore}%
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-slate-400">Final decision</p>
+                        <p className="font-semibold text-white">
+                          {verificationStatusLabel(activeVerification)}
+                        </p>
+                      </div>
+                    </div>
+
+                    {activeVerification.confidence < 70 && (
+                      <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm font-semibold text-amber-200">
+                        Low confidence - manual review recommended.
+                      </p>
+                    )}
 
                     {(activeVerification.sameLocationLikely === false ||
                       activeVerification.sameIssueTypeLikely === false ||

@@ -44,15 +44,13 @@ function issuePosition(issue: CivicIssue, index: number) {
   }
 }
 
-function markerColor(issue: CivicIssue, selected: boolean, approximate: boolean) {
-  if (selected) return '#a78bfa'
+function markerColor(issue: CivicIssue) {
   if (issue.status === 'resolved') return '#22c55e'
-  if (issue.status === 'needs_review' || issue.status === 'rejected') return '#f59e0b'
-  if (approximate) return '#94a3b8'
-  if (issue.severity === 'critical') return '#ef4444'
-  if (issue.severity === 'high') return '#f97316'
-  if (issue.severity === 'medium') return '#eab308'
-  return '#10b981'
+  if (issue.status === 'needs_review') return '#a855f7'
+  if (issue.status === 'rejected') return '#a855f7'
+  if (issue.severity === 'critical' || issue.severity === 'high') return '#ef4444'
+  if (issue.severity === 'medium') return '#f59e0b'
+  return '#3b82f6'
 }
 
 function createMarker(color: string, selected: boolean) {
@@ -131,7 +129,7 @@ export function IssueMap({
 
   return (
     <div
-      className={`${heightClassName} min-h-72 overflow-hidden rounded-lg border border-slate-700 civic-leaflet-map`}
+      className={`${heightClassName} relative min-h-72 overflow-hidden rounded-lg border border-slate-700 civic-leaflet-map`}
     >
       <MapContainer
         center={center as [number, number]}
@@ -151,7 +149,7 @@ export function IssueMap({
             <Marker
               key={issue.id}
               position={[lat, lng]}
-              icon={createMarker(markerColor(issue, isSelected, approximate), isSelected)}
+              icon={createMarker(markerColor(issue), isSelected)}
               eventHandlers={{
                 click: () => onSelectIssue(issue),
               }}
@@ -167,6 +165,25 @@ export function IssueMap({
           )
         })}
       </MapContainer>
+      <div className="pointer-events-none absolute right-3 top-3 z-[1000] rounded-lg border border-slate-700/80 bg-slate-950/85 p-3 text-xs font-semibold text-slate-200 shadow-xl backdrop-blur">
+        <div className="grid gap-1.5">
+          {[
+            ['#ef4444', 'Critical / High'],
+            ['#f59e0b', 'Medium'],
+            ['#3b82f6', 'Low'],
+            ['#22c55e', 'Resolved'],
+            ['#a855f7', 'Needs Review'],
+          ].map(([color, label]) => (
+            <div key={label} className="flex items-center gap-2">
+              <span
+                className="h-2.5 w-2.5 rounded-full border border-white/70"
+                style={{ background: color }}
+              />
+              <span>{label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   )
 }
