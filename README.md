@@ -15,8 +15,6 @@ CivicPulse AI is a working hackathon MVP for **Vibe2Ship** under the **Community
 
 **Demo Video:** https://drive.google.com/file/d/1GtoUoNmGM2rAcEoWD8Pib34y3a95V9gR/view?usp=sharing
 
-**GitHub Repo:** 
-
 ## Problem
 
 Citizens face difficulty reporting local civic issues like potholes, garbage overflow, water leakage, broken streetlights, and road damage. Reports are often unstructured, lack proper evidence, miss exact location context, and are difficult for authorities or communities to prioritize and verify.
