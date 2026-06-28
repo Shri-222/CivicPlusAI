@@ -11,8 +11,10 @@ AI-powered civic issue reporting, complaint generation, community mapping, and r
 
 CivicPulse AI is a working hackathon MVP for **Vibe2Ship** under the **Community Hero / Hyperlocal Problem Solver** problem statement. It helps citizens turn civic issue evidence into structured reports, community visibility, and repair verification.
 
-**Live Demo:** 
+**Live Demo:**
+
 **Demo Video:** https://drive.google.com/file/d/1GtoUoNmGM2rAcEoWD8Pib34y3a95V9gR/view?usp=sharing
+
 **GitHub Repo:** 
 
 ## Problem
