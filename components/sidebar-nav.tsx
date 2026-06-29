@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import { usePathname } from 'next/navigation'
 import {
   Home,
@@ -11,9 +12,21 @@ import {
   CheckCircle2,
   Sparkles,
 } from 'lucide-react'
-import { ModeBadge } from './mode-badge'
-import { ModeSwitcher } from './mode-switcher'
-import { GeminiUsageCounter } from './gemini-usage-counter'
+
+const ModeBadge = dynamic(
+  () => import('./mode-badge').then((module) => module.ModeBadge),
+  { ssr: false, loading: () => <div className="h-20 rounded-lg bg-slate-900/50" /> }
+)
+
+const ModeSwitcher = dynamic(
+  () => import('./mode-switcher').then((module) => module.ModeSwitcher),
+  { ssr: false, loading: () => <div className="mt-3 h-16 rounded-lg bg-slate-900/50" /> }
+)
+
+const GeminiUsageCounter = dynamic(
+  () => import('./gemini-usage-counter').then((module) => module.GeminiUsageCounter),
+  { ssr: false, loading: () => <div className="mt-2 h-12 rounded bg-slate-900/50" /> }
+)
 
 const navItems = [
   { icon: Home, label: 'Report', href: '/' },

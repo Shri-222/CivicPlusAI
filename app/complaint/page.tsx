@@ -3,7 +3,6 @@
 import { Suspense, useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useRouter, useSearchParams } from 'next/navigation'
-import jsPDF from 'jspdf'
 import { AppShell } from '@/components/app-shell'
 import { GlassCard } from '@/components/glass-card'
 import { ErrorState, LoadingState } from '@/components/states'
@@ -300,6 +299,7 @@ function ComplaintPageContent() {
     }
 
     try {
+      const { default: jsPDF } = await import('jspdf')
       const pdf = new jsPDF({
         orientation: 'portrait',
         unit: 'mm',

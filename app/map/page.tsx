@@ -10,6 +10,7 @@ import { SeverityBadge, StatusBadge } from '@/components/badges'
 import { ErrorState, LoadingState } from '@/components/states'
 import { CommunityActions } from '@/components/community-actions'
 import { ShareReportButton } from '@/components/share-report-button'
+import { MapSkeleton } from '@/components/map/map-skeleton'
 import {
   AlertCircle,
   CheckCircle2,
@@ -34,7 +35,10 @@ type MapFilter = 'all' | 'critical' | 'high' | 'resolved'
 
 const IssueMap = dynamic(
   () => import('@/components/map/issue-map').then((module) => module.IssueMap),
-  { ssr: false }
+  {
+    ssr: false,
+    loading: () => <MapSkeleton heightClassName="h-full min-h-[476px]" />,
+  }
 )
 
 const isApproximateIssueLocation = (issue: CivicIssue) =>

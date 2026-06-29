@@ -57,13 +57,17 @@ import {
   setCachedGeminiAnalysis,
 } from '@/lib/gemini/cache'
 import { recordGeminiUsage } from '@/lib/gemini/usage'
+import { MapSkeleton } from '@/components/map/map-skeleton'
 
 const LocationPicker = dynamic(
   () =>
     import('@/components/map/location-picker').then(
       (module) => module.LocationPicker
     ),
-  { ssr: false }
+  {
+    ssr: false,
+    loading: () => <MapSkeleton heightClassName="h-72" />,
+  }
 )
 
 const categoryOptions = [

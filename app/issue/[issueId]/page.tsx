@@ -9,6 +9,7 @@ import { SeverityBadge, StatusBadge } from '@/components/badges'
 import { ErrorState, LoadingState } from '@/components/states'
 import { CommunityActions } from '@/components/community-actions'
 import { ShareReportButton } from '@/components/share-report-button'
+import { MapSkeleton } from '@/components/map/map-skeleton'
 import { isFirebaseConfigured } from '@/lib/firebase/client'
 import {
   CivicIssue,
@@ -26,7 +27,10 @@ import { getStoredModePreference, markFallbackMode } from '@/lib/runtime/mode'
 
 const IssueMap = dynamic(
   () => import('@/components/map/issue-map').then((module) => module.IssueMap),
-  { ssr: false }
+  {
+    ssr: false,
+    loading: () => <MapSkeleton heightClassName="h-80" />,
+  }
 )
 
 function getFallbackIssue(issueId: string) {

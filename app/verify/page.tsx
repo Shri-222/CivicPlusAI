@@ -9,6 +9,7 @@ import { GlassCard } from '@/components/glass-card'
 import { StatusBadge } from '@/components/badges'
 import { ConfidenceRing } from '@/components/confidence-ring'
 import { ErrorState, LoadingState } from '@/components/states'
+import { MapSkeleton } from '@/components/map/map-skeleton'
 import { Award, CheckCircle2, Clock, Upload } from 'lucide-react'
 import { isFirebaseConfigured } from '@/lib/firebase/client'
 import {
@@ -40,7 +41,10 @@ import { recordGeminiUsage } from '@/lib/gemini/usage'
 
 const IssueMap = dynamic(
   () => import('@/components/map/issue-map').then((module) => module.IssueMap),
-  { ssr: false }
+  {
+    ssr: false,
+    loading: () => <MapSkeleton heightClassName="h-72 md:h-80" />,
+  }
 )
 
 interface GeminiRouteResponse<T> {

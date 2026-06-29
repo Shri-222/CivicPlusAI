@@ -1,6 +1,4 @@
-'use client'
-
-import { ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { SidebarNav } from './sidebar-nav'
 
 export function AppShell({ children }: { children: ReactNode }) {
