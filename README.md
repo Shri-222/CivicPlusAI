@@ -11,7 +11,7 @@ AI-powered civic issue reporting, complaint generation, community mapping, and r
 
 CivicPulse AI is a working hackathon MVP for **Vibe2Ship** under the **Community Hero / Hyperlocal Problem Solver** problem statement. It helps citizens turn civic issue evidence into structured reports, community visibility, and repair verification.
 
-**Live Demo:**
+**Live Demo:** https://civicplusai-cb.vercel.app/
 
 **Demo Video:** https://drive.google.com/file/d/1GtoUoNmGM2rAcEoWD8Pib34y3a95V9gR/view?usp=sharing
 
@@ -307,3 +307,5 @@ It uses Google Gemini for image understanding and repair verification, Firebase 
 ## Current Status
 
 CivicPulse AI is a working hackathon MVP/prototype. It demonstrates the full citizen journey: report an issue, analyze it with AI, generate a complaint, view it on a community map, measure civic health, share the report, and verify repair outcomes.
+
+Cloud Run deployment was prepared, but Google Cloud billing activation blocked final Cloud Run deployment. The public demo is hosted on Vercel for reliable evaluation access, while the project uses Google Gemini API and Firebase Firestore as core Google technologies.
