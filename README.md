@@ -11,9 +11,9 @@ AI-powered civic issue reporting, complaint generation, community mapping, and r
 
 CivicPulse AI is a working hackathon MVP for **Vibe2Ship** under the **Community Hero / Hyperlocal Problem Solver** problem statement. It helps citizens turn civic issue evidence into structured reports, community visibility, and repair verification.
 
-**Live Demo:** `PASTE_DEPLOYED_LINK_HERE`  
-**Demo Video:** Add hosted video link here  
-**GitHub Repo:** `PASTE_GITHUB_REPO_LINK_HERE`
+**Live Demo:**
+
+**Demo Video:** https://drive.google.com/file/d/1GtoUoNmGM2rAcEoWD8Pib34y3a95V9gR/view?usp=sharing
 
 ## Problem
 
@@ -118,11 +118,7 @@ CivicPulse AI turns a citizen's photo and location into a structured civic compl
 
 ## Demo Video
 
-Demo video link will be added before final submission.
-
-Local demo video asset: `public/demo/video/civicpulse-ai-demo.mp4`
-
-Note: the local video file is large, so the README should use a hosted video link for GitHub submission.
+Local demo video asset: https://drive.google.com/file/d/1GtoUoNmGM2rAcEoWD8Pib34y3a95V9gR/view?usp=sharing
 
 ## Tech Stack
 
