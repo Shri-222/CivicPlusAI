@@ -25,8 +25,8 @@ yarn-error.log*
 .*.err
 
 *.md
+!CLOUD_RUN_DEPLOYMENT.md
 
 # Editor directories and files
 .idea/
-
 
